@@ -11,7 +11,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Asignatura, ROLES } from '../core/models';
+import { Asignatura, ROL_LABEL, ROLES, Rol, UsuariosVariosRes } from '../core/models';
 import { AnioLectivo, AnioService, MESES } from '../core/anio.service';
 import { ActivatedRoute } from '@angular/router';
 
@@ -209,8 +209,81 @@ import { ActivatedRoute } from '@angular/router';
         <mat-tab label="Usuarios">
           <p class="muted">
             Solo los correos @{{ auth.config()?.dominio || 'uets.edu.ec' }} de esta lista pueden
-            ingresar.
+            ingresar, con el rol asignado. El nombre se toma de Google en el primer ingreso.
           </p>
+          <div class="chips">
+            <button
+              type="button"
+              class="chip"
+              [class.on]="!filtroRol()"
+              (click)="filtroRol.set(null)"
+            >
+              Todos <b>{{ users().length }}</b>
+            </button>
+            @for (r of roles; track r) {
+              <button
+                type="button"
+                class="chip"
+                [class.on]="filtroRol() === r"
+                (click)="filtroRol.set(r)"
+              >
+                {{ rolLabel[r] }} <b>{{ porRol()[r] || 0 }}</b>
+              </button>
+            }
+          </div>
+          <section class="bulk">
+            <h3><mat-icon>group_add</mat-icon> Agregar varios correos con un rol</h3>
+            <div class="row top">
+              <mat-form-field class="grow">
+                <mat-label>Correos (uno por línea, o separados por coma)</mat-label>
+                <textarea matInput rows="4" [(ngModel)]="varios.texto"></textarea>
+              </mat-form-field>
+              <div class="col">
+                <mat-form-field>
+                  <mat-label>Rol</mat-label>
+                  <mat-select [(ngModel)]="varios.rol">
+                    @for (r of roles; track r) {
+                      <mat-option [value]="r">{{ rolLabel[r] }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <button
+                  mat-flat-button
+                  (click)="crearVarios()"
+                  [disabled]="!varios.texto.trim() || busy()"
+                >
+                  Agregar correos
+                </button>
+              </div>
+            </div>
+            @if (variosRes(); as v) {
+              <div class="bulk-res">
+                @if (v.creados.length) {
+                  <p class="ok">
+                    <mat-icon>check_circle</mat-icon> Agregados ({{ v.creados.length }}):
+                    {{ v.creados.join(', ') }}
+                  </p>
+                }
+                @if (v.existentes.length) {
+                  <p>
+                    <mat-icon>info</mat-icon> Ya estaban en la lista (no se cambiaron; cambie su rol
+                    en la tabla si hace falta):
+                    @for (e of v.existentes; track e.email) {
+                      <span class="tag">{{ e.email }} · {{ rolLabel[e.rol] || e.rol }}</span>
+                    }
+                  </p>
+                }
+                @if (v.invalidos.length) {
+                  <p class="bad">
+                    <mat-icon>error</mat-icon> No válidos (deben ser &#64;{{
+                      auth.config()?.dominio || 'uets.edu.ec'
+                    }}): {{ v.invalidos.join(', ') }}
+                  </p>
+                }
+              </div>
+            }
+          </section>
+          <h3 class="sub">Agregar un correo</h3>
           <div class="row">
             <mat-form-field
               ><mat-label>Correo institucional</mat-label><input matInput [(ngModel)]="nuevo.email"
@@ -222,7 +295,7 @@ import { ActivatedRoute } from '@angular/router';
               ><mat-label>Rol</mat-label
               ><mat-select [(ngModel)]="nuevo.rol">
                 @for (r of roles; track r) {
-                  <mat-option [value]="r">{{ r }}</mat-option>
+                  <mat-option [value]="r">{{ rolLabel[r] }}</mat-option>
                 }
               </mat-select></mat-form-field
             >
@@ -238,7 +311,7 @@ import { ActivatedRoute } from '@angular/router';
                 <th>Último acceso</th>
                 <th></th>
               </tr>
-              @for (u of users(); track u.id) {
+              @for (u of usuariosVisibles(); track u.id) {
                 <tr>
                   <td>
                     {{ u.email }}
@@ -254,7 +327,7 @@ import { ActivatedRoute } from '@angular/router';
                       (selectionChange)="upd(u.id, { rol: $event.value })"
                     >
                       @for (r of roles; track r) {
-                        <mat-option [value]="r">{{ r }}</mat-option>
+                        <mat-option [value]="r">{{ rolLabel[r] }}</mat-option>
                       }
                     </mat-select>
                   </td>
@@ -610,6 +683,66 @@ import { ActivatedRoute } from '@angular/router';
       flex: 1;
       min-width: 200px;
     }
+    .row.top {
+      align-items: flex-start;
+    }
+    .row .grow {
+      flex: 3;
+    }
+    .row .col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 220px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 16px;
+    }
+    .chip {
+      border: 1px solid var(--mat-sys-outline-variant, #ccc);
+      background: transparent;
+      border-radius: 999px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+    }
+    .chip.on {
+      background: var(--mat-sys-primary, #0d3b66);
+      border-color: transparent;
+      color: var(--mat-sys-on-primary, #fff);
+    }
+    .bulk {
+      border: 1px dashed var(--mat-sys-outline-variant, #ccc);
+      border-radius: 12px;
+      padding: 12px 16px 4px;
+      margin-bottom: 16px;
+    }
+    .bulk h3,
+    h3.sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0 12px;
+      font-size: 1rem;
+    }
+    .bulk-res p {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0;
+    }
+    .bulk-res .ok {
+      color: var(--sat-ok);
+    }
+    .bulk-res .bad {
+      color: var(--sat-bad);
+    }
     .col {
       display: flex;
       flex-direction: column;
@@ -690,7 +823,20 @@ export class AdminPage implements OnInit {
   private snack = inject(MatSnackBar);
   readonly auth = inject(AuthService);
   readonly roles = ROLES;
+  readonly rolLabel = ROL_LABEL;
   readonly users = signal<any[]>([]);
+  readonly filtroRol = signal<Rol | null>(null);
+  readonly porRol = computed(() => {
+    const n: Record<string, number> = {};
+    for (const u of this.users()) n[u.rol] = (n[u.rol] || 0) + 1;
+    return n;
+  });
+  readonly usuariosVisibles = computed(() => {
+    const f = this.filtroRol();
+    return f ? this.users().filter((u) => u.rol === f) : this.users();
+  });
+  varios: { texto: string; rol: Rol } = { texto: '', rol: 'DECE' };
+  readonly variosRes = signal<UsuariosVariosRes | null>(null);
   readonly subjects = signal<Asignatura[]>([]);
   readonly params = signal<any>(null);
   readonly ml = signal<any>(null);
@@ -778,6 +924,18 @@ export class AdminPage implements OnInit {
     this.api.createUser(this.nuevo).subscribe(() => {
       this.nuevo = { email: '', nombre: '', rol: 'DPEI' };
       this.loadUsers();
+    });
+  }
+  crearVarios() {
+    this.busy.set(true);
+    this.api.createUsersBulk(this.varios.texto, this.varios.rol).subscribe({
+      next: (r) => {
+        this.busy.set(false);
+        this.variosRes.set(r);
+        this.varios.texto = r.invalidos.join('\n'); // deja solo los que hay que corregir
+        this.loadUsers();
+      },
+      error: () => this.busy.set(false),
     });
   }
   upd(id: string, ch: any) {

@@ -14,6 +14,7 @@ import {
   Prediccion,
   ResultadoCarga,
   Usuario,
+  UsuariosVariosRes,
 } from './models';
 import { CursoInfo } from '../shared/cursos';
 import { Comparativo, Evolucion, VersionNota } from './comparativo.models';
@@ -215,6 +216,9 @@ export class ApiService {
   }
   createUser(u: { email: string; nombre: string; rol: string }) {
     return this.http.post(`${this.u}/users`, u);
+  }
+  createUsersBulk(texto: string, rol: string) {
+    return this.http.post<UsuariosVariosRes>(`${this.u}/users/bulk`, { texto, rol });
   }
   updateUser(id: string, u: Partial<{ nombre: string; rol: string; activo: boolean }>) {
     return this.http.patch(`${this.u}/users/${id}`, u);

@@ -1,6 +1,18 @@
 export type Rol = 'ADMIN' | 'RECTORADO' | 'VICERRECTORADO' | 'DECE' | 'DPEI';
 export const OPERADORES: Rol[] = ['ADMIN', 'DPEI', 'VICERRECTORADO', 'DECE'];
 export const ROLES: Rol[] = ['ADMIN', 'RECTORADO', 'VICERRECTORADO', 'DECE', 'DPEI'];
+export interface UsuariosVariosRes {
+  creados: string[];
+  existentes: { email: string; rol: Rol }[];
+  invalidos: string[];
+}
+export const ROL_LABEL: Record<Rol, string> = {
+  ADMIN: 'Administrador',
+  RECTORADO: 'Rectorado (solo lectura)',
+  VICERRECTORADO: 'Vicerrectorado',
+  DECE: 'DECE / Psicología',
+  DPEI: 'DPEI',
+};
 
 export interface Usuario {
   email: string;
