@@ -8,7 +8,9 @@ export const authGuard: CanActivateFn = () => {
   return auth.isLogged() ? true : inject(Router).parseUrl('/login');
 };
 
-export const roleGuard = (...roles: Rol[]): CanActivateFn => () => {
-  const auth = inject(AuthService);
-  return auth.hasRole(...roles) ? true : inject(Router).parseUrl('/dashboard');
-};
+export const roleGuard =
+  (...roles: Rol[]): CanActivateFn =>
+  () => {
+    const auth = inject(AuthService);
+    return auth.hasRole(...roles) ? true : inject(Router).parseUrl('/dashboard');
+  };

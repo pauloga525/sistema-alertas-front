@@ -52,5 +52,7 @@ export function paraleloLabel(c: CursoInfo): string {
 /** Nombre corto completo: "8.º EGB · A" · "1.º Bach. · Desarrollo de Software E1" */
 export function cursoLabel(c: CursoInfo): string {
   if (!c.grado) return c.nombre ?? c.codigo;
-  return esBach(c) ? `${c.grado}.º Bach. · ${c.subnivel} ${seccion(c)}` : `${c.grado}.º EGB · ${seccion(c)}`;
+  return esBach(c)
+    ? `${c.grado}.º Bach. · ${c.subnivel} ${seccion(c)}`
+    : `${c.grado}.º EGB · ${seccion(c)}`;
 }

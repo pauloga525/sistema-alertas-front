@@ -19,7 +19,9 @@ export class AuthService {
   readonly isAdmin = computed(() => this.user()?.rol === 'ADMIN');
   readonly isOperator = computed(() => OPERADORES.includes(this.user()?.rol as Rol));
 
-  get token(): string | null { return sessionStorage.getItem(TOKEN_KEY); }
+  get token(): string | null {
+    return sessionStorage.getItem(TOKEN_KEY);
+  }
 
   private load(): Usuario | null {
     const raw = sessionStorage.getItem(USER_KEY);
@@ -27,7 +29,9 @@ export class AuthService {
   }
 
   async loadConfig(): Promise<AuthConfig> {
-    const cfg = await firstValueFrom(this.http.get<AuthConfig>(`${environment.apiUrl}/auth/config`));
+    const cfg = await firstValueFrom(
+      this.http.get<AuthConfig>(`${environment.apiUrl}/auth/config`),
+    );
     this.config.set(cfg);
     return cfg;
   }
@@ -38,13 +42,21 @@ export class AuthService {
   }
 
   async loginGoogle(credential: string) {
-    const r = await firstValueFrom(this.http.post<{ token: string; user: Usuario }>(`${environment.apiUrl}/auth/google`, { credential }));
+    const r = await firstValueFrom(
+      this.http.post<{ token: string; user: Usuario }>(`${environment.apiUrl}/auth/google`, {
+        credential,
+      }),
+    );
     this.store(r.token, r.user);
   }
 
   async loginDev(email: string) {
     if (!environment.devLogin) throw new Error('No disponible en producción');
-    const r = await firstValueFrom(this.http.post<{ token: string; user: Usuario }>(`${environment.apiUrl}/auth/dev-login`, { email }));
+    const r = await firstValueFrom(
+      this.http.post<{ token: string; user: Usuario }>(`${environment.apiUrl}/auth/dev-login`, {
+        email,
+      }),
+    );
     this.store(r.token, r.user);
   }
 

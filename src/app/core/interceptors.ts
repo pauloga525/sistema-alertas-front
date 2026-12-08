@@ -20,9 +20,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (err.status === 401 && !req.url.includes('/auth/')) {
         auth.logout();
       }
-      const detail = typeof err.error?.detail === 'string' ? err.error.detail
-        : Array.isArray(err.error?.detail) ? err.error.detail.map((d: any) => d.msg).join('; ')
-        : err.status === 0 ? 'No se pudo conectar con el servidor' : `Error ${err.status}`;
+      const detail =
+        typeof err.error?.detail === 'string'
+          ? err.error.detail
+          : Array.isArray(err.error?.detail)
+            ? err.error.detail.map((d: any) => d.msg).join('; ')
+            : err.status === 0
+              ? 'No se pudo conectar con el servidor'
+              : `Error ${err.status}`;
       snack.open(detail, 'Cerrar', { duration: 6000 });
       return throwError(() => err);
     }),

@@ -1,0 +1,2 @@
+Sistema de Alerta Temprana UETS (alertas.uets.edu.ec).
+Este archivo marca la carpeta como la del sistema: el despliegue automático no sube nada a una carpeta con otro sitio.
