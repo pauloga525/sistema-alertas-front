@@ -36,7 +36,7 @@ El workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) hace 
    | Secret | `FTP_SERVER` | Servidor FTP de HostGator (solo el nombre, sin `ftp://`; el mismo que usa bingo-system) |
    | Secret | `FTP_USERNAME` | Cuenta FTP de alertas (`alertas@alertas.uets.edu.ec`) |
    | Secret | `FTP_PASSWORD` | Contraseña de esa cuenta FTP |
-   | Variable | `API_URL` | Dirección HTTPS del backend Python, sin `/api` al final (p. ej. `https://api-alertas.uets.edu.ec`). Mientras el backend no exista se puede dejar sin crear: el sitio se publica igual, pero no se podrá iniciar sesión |
+   | Variable (opcional) | `API_URL` | Dirección HTTPS del backend, sin `/api` al final. Por defecto `https://alertas.190-15-143-91.nip.io` (fija en `deploy.yml`) |
    | Variable (opcional) | `FTP_SERVER_DIR` | Carpeta de destino dentro de la cuenta FTP, terminada en `/`. Por defecto `./` |
    | Variable (opcional) | `FRONTEND_BASE_HREF` | `/` por defecto (raíz de alertas.uets.edu.ec) |
 
