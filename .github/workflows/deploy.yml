@@ -65,7 +65,8 @@ jobs:
       url: https://alertas.uets.edu.ec
     env:
       DEPLOY_DIR: ${{ vars.FTP_SERVER_DIR || './' }}
-      API_URL: ${{ vars.API_URL }}
+      # Servidor Python detrás de nginx con HTTPS en dbservertest01 (la variable API_URL lo reemplaza).
+      API_URL: ${{ vars.API_URL || 'https://alertas.190-15-143-91.nip.io' }}
     steps:
       - name: Descargar el compilado
         uses: actions/download-artifact@v4
