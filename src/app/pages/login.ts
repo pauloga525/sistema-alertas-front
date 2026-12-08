@@ -343,7 +343,7 @@ export class LoginPage implements OnInit {
       this.router.navigateByUrl('/dashboard');
       return;
     }
-    const c = await this.auth.loadConfig();
+    const c = await this.auth.loginConfig();
     this.cfg.set(c);
     if (c.googleClientId) this.initGoogle(c.googleClientId, c.dominio);
   }

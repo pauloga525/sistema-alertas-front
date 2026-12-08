@@ -28,6 +28,19 @@ export class AuthService {
     return raw ? JSON.parse(raw) : null;
   }
 
+  /** Configuración para la pantalla de login. En producción /auth/config exige sesión,
+   *  así que se arma con env.js; en desarrollo se pide al backend (trae los usuarios fake). */
+  async loginConfig(): Promise<AuthConfig> {
+    if (environment.devLogin) return this.loadConfig();
+    return {
+      env: 'prod',
+      googleClientId: environment.googleClientId,
+      dominio: 'uets.edu.ec',
+      anioLectivo: '',
+      baseDatos: '',
+    };
+  }
+
   async loadConfig(): Promise<AuthConfig> {
     const cfg = await firstValueFrom(
       this.http.get<AuthConfig>(`${environment.apiUrl}/auth/config`),

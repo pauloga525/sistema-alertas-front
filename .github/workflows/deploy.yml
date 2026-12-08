@@ -12,6 +12,7 @@ name: Frontend (CI/CD)
 #              se deja vacía: el sitio se publica igual y llama a /api en su mismo dominio)
 #              FTP_SERVER_DIR (opcional, por defecto ./ = la carpeta raíz de la cuenta FTP)
 #              FRONTEND_BASE_HREF (opcional, por defecto /)
+#              GOOGLE_CLIENT_ID (opcional; por defecto el de public/env.js)
 on:
   push:
     branches: [main]
@@ -126,16 +127,23 @@ jobs:
           fi
 
       - name: Generar env.js de producción
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: |
           node -e '
             const fs = require("fs");
-            const env = { API_URL: (process.env.API_URL || "").trim().replace(/\/+$/, "").replace(/\/api$/, "") };
+            const actual = fs.readFileSync("sitio/env.js", "utf8");
+            const idActual = (actual.match(/GOOGLE_CLIENT_ID:\s*["\x27]([^"\x27]+)/) || [])[1] || "";
+            const env = {
+              API_URL: (process.env.API_URL || "").trim().replace(/\/+$/, "").replace(/\/api$/, ""),
+              GOOGLE_CLIENT_ID: (process.env.GOOGLE_CLIENT_ID || idActual).trim(),
+            };
             fs.writeFileSync(
               "sitio/env.js",
               "// Generado por GitHub Actions al desplegar. Se puede editar en el servidor.\n" +
                 "window.__env = " + JSON.stringify(env, null, 2) + ";\n",
             );
-            console.log("API_URL =", env.API_URL);
+            console.log("API_URL =", env.API_URL, "| GOOGLE_CLIENT_ID =", env.GOOGLE_CLIENT_ID);
           '
 
       - name: Subir por FTP a alertas.uets.edu.ec

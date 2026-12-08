@@ -44,7 +44,11 @@ El workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) hace 
 2. **Backend:** en su `.env.prod` ponga `CORS_ORIGINS=https://alertas.uets.edu.ec` y reinicie.
    El backend debe estar publicado con **HTTPS** (el navegador no deja que un sitio HTTPS llame a `http://`).
 3. **Google Cloud Console:** agregue `https://alertas.uets.edu.ec` en *Orígenes autorizados de JavaScript*.
-   El ID de cliente de Google lo entrega el backend (`/api/auth/config`), no hace falta ponerlo aquí.
+   El ID de cliente de Google está en `public/env.js` (debe coincidir con `GOOGLE_CLIENT_ID` del backend).
+   Si cambia, edítelo ahí o cree la variable `GOOGLE_CLIENT_ID` en GitHub.
+
+En producción el backend solo responde sin sesión en `/api/health` (`{"ok": true}`) y en el login con
+Google; todo lo demás, incluido `/api/auth/config`, exige haber iniciado sesión.
 
 El despliegue usa el *environment* `hostgator` de GitHub. Si quiere aprobar cada despliegue a mano,
 active *Required reviewers* en Settings → Environments → hostgator.
