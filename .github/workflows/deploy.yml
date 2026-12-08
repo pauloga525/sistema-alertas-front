@@ -8,7 +8,8 @@ name: Frontend (CI/CD)
 #   Secrets:   FTP_SERVER   (servidor FTP de HostGator, sin ftp://)
 #              FTP_USERNAME (cuenta FTP que entra directamente en la carpeta de alertas.uets.edu.ec)
 #              FTP_PASSWORD
-#   Variables: API_URL (obligatoria: dirección HTTPS del backend Python, sin /api al final)
+#   Variables: API_URL (dirección HTTPS del backend Python, sin /api al final; mientras no exista
+#              se deja vacía: el sitio se publica igual y llama a /api en su mismo dominio)
 #              FTP_SERVER_DIR (opcional, por defecto ./ = la carpeta raíz de la cuenta FTP)
 #              FRONTEND_BASE_HREF (opcional, por defecto /)
 on:
@@ -78,7 +79,7 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           faltan=""
-          for v in FTP_SERVER FTP_USERNAME FTP_PASSWORD API_URL; do
+          for v in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
             [ -n "${!v}" ] || faltan="$faltan $v"
           done
           if [ -n "$faltan" ]; then
@@ -89,10 +90,14 @@ jobs:
             */) ;;
             *) echo "::error::FTP_SERVER_DIR debe terminar en '/' (p. ej. ./)"; exit 1 ;;
           esac
-          case "$API_URL" in
-            https://*) ;;
-            *) echo "::error::API_URL debe empezar con https:// (el sitio en HostGator usa HTTPS)"; exit 1 ;;
-          esac
+          if [ -z "$API_URL" ]; then
+            echo "::warning::API_URL no está configurada: el sitio se publica, pero no podrá iniciar sesión hasta que exista el backend (ver README.md)."
+          else
+            case "$API_URL" in
+              https://*) ;;
+              *) echo "::error::API_URL debe empezar con https:// (el sitio en HostGator usa HTTPS)"; exit 1 ;;
+            esac
+          fi
 
       # Protección: si la carpeta de destino ya tiene otro sitio (un index.html sin la marca
       # alertas-front.txt), no se sube nada. Evita pisar otro subdominio si se reutilizan
@@ -124,7 +129,7 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            const env = { API_URL: process.env.API_URL.trim().replace(/\/+$/, "").replace(/\/api$/, "") };
+            const env = { API_URL: (process.env.API_URL || "").trim().replace(/\/+$/, "").replace(/\/api$/, "") };
             fs.writeFileSync(
               "sitio/env.js",
               "// Generado por GitHub Actions al desplegar. Se puede editar en el servidor.\n" +
