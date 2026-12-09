@@ -39,7 +39,16 @@ declare const google: any;
       </ul>
     </section>
 
-    <section class="card" aria-labelledby="login-title">
+    <section class="card" aria-labelledby="login-title" [attr.aria-busy]="validando()">
+      @if (validando()) {
+        <div class="validando" role="status" aria-live="polite">
+          <span class="ring" aria-hidden="true"></span>
+          <b>Validando su cuenta…</b>
+          <span
+            >Estamos verificando su acceso y preparando el sistema. No cierre esta ventana.</span
+          >
+        </div>
+      }
       <div class="mobile-brand">
         <span class="logo"><mat-icon>notifications_active</mat-icon></span
         ><b>Alerta Temprana</b>
@@ -178,6 +187,42 @@ declare const google: any;
       box-shadow: var(--sat-shadow-lg);
       border: 1px solid var(--sat-border);
       margin: 24px 0;
+      position: relative;
+    }
+    .validando {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 32px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: inherit;
+    }
+    .ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 5px solid var(--sat-border, #dfe5ee);
+      border-top-color: var(--sat-blue);
+      animation: girar 0.8s linear infinite;
+    }
+    @keyframes girar {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    .validando b {
+      font-size: 1.1rem;
+    }
+    .validando span {
+      color: var(--sat-muted, #5f6b7a);
+      font-size: 0.9rem;
+      max-width: 280px;
     }
     .mobile-brand {
       display: none;
@@ -336,6 +381,8 @@ export class LoginPage implements OnInit {
   readonly devLogin = environment.devLogin;
   readonly cfg = signal<AuthConfig | null>(null);
   readonly error = signal('');
+  /** Desde que Google devuelve la cuenta hasta que se muestra el tablero (o falla). */
+  readonly validando = signal(false);
   private gbtn = viewChild<ElementRef<HTMLDivElement>>('gbtn');
 
   async ngOnInit() {
@@ -386,20 +433,24 @@ export class LoginPage implements OnInit {
     document.head.appendChild(s);
   }
 
-  private async google(credential: string) {
-    try {
-      await this.auth.loginGoogle(credential);
-      this.router.navigateByUrl('/dashboard');
-    } catch (e: any) {
-      this.error.set(e?.error?.detail ?? 'No se pudo iniciar sesión');
-    }
+  private google(credential: string) {
+    return this.entrar(() => this.auth.loginGoogle(credential));
   }
 
-  async dev(email: string) {
+  dev(email: string) {
+    return this.entrar(() => this.auth.loginDev(email));
+  }
+
+  /** Muestra "Validando su cuenta…" hasta que el tablero ya está en pantalla o hay un error. */
+  private async entrar(login: () => Promise<void>) {
+    if (this.validando()) return;
+    this.error.set('');
+    this.validando.set(true);
     try {
-      await this.auth.loginDev(email);
-      this.router.navigateByUrl('/dashboard');
+      await login();
+      if (!(await this.router.navigateByUrl('/dashboard'))) this.validando.set(false);
     } catch (e: any) {
+      this.validando.set(false);
       this.error.set(e?.error?.detail ?? 'No se pudo iniciar sesión');
     }
   }
