@@ -146,6 +146,12 @@ export class ApiService {
     if (file) fd.append('archivo', file);
     return this.http.post<Alerta>(`${this.u}/alerts/${id}/fases/${fase}/items/${key}`, fd);
   }
+  reopenPhase(id: string, fase: string, motivo: string, items: string[] | null = null) {
+    return this.http.post<Alerta>(`${this.u}/alerts/${id}/fases/${fase}/reabrir`, {
+      motivo,
+      items,
+    });
+  }
 
   // Alumnos y asignaturas
   students(f: Record<string, any>) {

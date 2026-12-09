@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,6 +23,7 @@ import { EstadoPipe, FaseChip, HelpTip } from '../shared/ui';
     FormsModule,
     MatButtonModule,
     MatButtonToggleModule,
+    MatCheckboxModule,
     MatExpansionModule,
     MatFormFieldModule,
     MatIconModule,
@@ -184,6 +186,64 @@ import { EstadoPipe, FaseChip, HelpTip } from '../shared/ui';
                 · anulada porque el insumo que la originó fue excluido
               }
             </p>
+            @for (r of ph.reaperturas ?? []; track $index) {
+              <div class="reap">
+                <mat-icon>history</mat-icon>
+                <span
+                  ><b>Fase vuelta a analizar</b> el {{ r.en | date: 'short' }} por {{ r.por }} ·
+                  {{ r.items.length }} acción(es) regresaron a pendiente · “{{ r.motivo }}”</span
+                >
+              </div>
+            }
+            @if (auth.isOperator() && ph.vigente && confirmadas(ph).length) {
+              @if (reabriendo() === k) {
+                <div class="form reabrir" role="group" aria-label="Volver a analizar la fase">
+                  <b>Volver a analizar la fase</b>
+                  <p class="muted">
+                    Use esto cuando una acción se reportó como realizada por error. Las acciones
+                    marcadas regresan a <b>Pendiente</b> y deben confirmarse de nuevo. La
+                    confirmación anterior (quién, cuándo, observación y anexos) queda en el
+                    historial.
+                  </p>
+                  @for (it of confirmadas(ph); track it.key) {
+                    <mat-checkbox
+                      [checked]="selReabrir.has(it.key)"
+                      (change)="toggleReabrir(it.key, $event.checked)"
+                      >{{ it.actor }} — {{ it.descripcion }}
+                      <span class="tag">{{ it.estado | estado }}</span></mat-checkbox
+                    >
+                  }
+                  <mat-form-field subscriptSizing="dynamic"
+                    ><mat-label>Motivo (obligatorio)</mat-label
+                    ><textarea
+                      matInput
+                      rows="2"
+                      maxlength="500"
+                      [(ngModel)]="motivoReabrir"
+                      placeholder="Ej.: el docente reportó la incidencia como registrada, pero no consta en Esemtia"
+                    ></textarea>
+                  </mat-form-field>
+                  <div class="row">
+                    <span class="spacer"></span>
+                    <button mat-button (click)="reabriendo.set(null)">Cancelar</button>
+                    <button
+                      mat-flat-button
+                      class="warn-btn"
+                      [disabled]="
+                        guardando() || motivoReabrir.trim().length < 5 || !selReabrir.size
+                      "
+                      (click)="reabrir(k)"
+                    >
+                      <mat-icon>restart_alt</mat-icon> Volver a analizar ({{ selReabrir.size }})
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <button mat-stroked-button class="reabrir-btn" (click)="abrirReabrir(k, ph)">
+                  <mat-icon>restart_alt</mat-icon> Volver a analizar fase
+                </button>
+              }
+            }
             @for (it of ph.items; track it.key) {
               <div
                 class="item"
@@ -218,6 +278,33 @@ import { EstadoPipe, FaseChip, HelpTip } from '../shared/ui';
                     <button mat-button class="adj" (click)="verAdjunto(f.fileId)">
                       <mat-icon>attach_file</mat-icon>{{ f.nombre }}
                     </button>
+                  }
+                  @if (it.historial?.length) {
+                    <details class="hist">
+                      <summary>Confirmaciones anteriores ({{ it.historial!.length }})</summary>
+                      @for (h of it.historial!; track $index) {
+                        <div class="h">
+                          <div>
+                            <b>{{ h.estado | estado }}</b> · ejecutado
+                            {{ h.fechaEjecucion || '—' }} · confirmado por
+                            {{ h.confirmadoPor || '—' }}
+                            {{ h.confirmadoEn | date: 'short' }}
+                            @if (h.observacion) {
+                              · “{{ h.observacion }}”
+                            }
+                          </div>
+                          <div class="muted">
+                            Reabierto por {{ h.reabiertoPor }} el
+                            {{ h.reabiertoEn | date: 'short' }}: “{{ h.motivo }}”
+                          </div>
+                          @for (f of h.adjuntos; track f.fileId) {
+                            <button mat-button class="adj" (click)="verAdjunto(f.fileId)">
+                              <mat-icon>attach_file</mat-icon>{{ f.nombre }}
+                            </button>
+                          }
+                        </div>
+                      }
+                    </details>
                   }
                   @if (editing() === k + '/' + it.key) {
                     <div class="form">
@@ -556,6 +643,53 @@ import { EstadoPipe, FaseChip, HelpTip } from '../shared/ui';
     .old {
       opacity: 0.6;
     }
+    .reap {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      font-size: 12.5px;
+      color: #8a5a00;
+      background: #fffaf0;
+      border: 1px solid #f3cf8a;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin: 0 0 8px;
+    }
+    .reap mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      flex: none;
+    }
+    .reabrir-btn {
+      margin-bottom: 4px;
+    }
+    .reabrir {
+      border-color: #f3cf8a;
+      background: #fffdf7;
+    }
+    .reabrir p {
+      margin: 0;
+      font-size: 13px;
+    }
+    .warn-btn:not([disabled]) {
+      background: var(--sat-warn);
+      color: #fff;
+    }
+    .hist {
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    .hist summary {
+      cursor: pointer;
+      color: var(--sat-blue);
+      font-weight: 600;
+    }
+    .hist .h {
+      border-left: 3px solid var(--sat-border);
+      padding: 4px 0 4px 10px;
+      margin: 6px 0;
+    }
     @media (max-width: 760px) {
       .hero {
         grid-template-columns: 1fr;
@@ -584,6 +718,9 @@ export class AlertDetailPage {
   readonly editing = signal<string | null>(null);
   readonly guardando = signal(false);
   readonly cols = [1, 2, 3, 4, 5, 6, 7];
+  readonly reabriendo = signal<string | null>(null);
+  selReabrir = new Set<string>();
+  motivoReabrir = '';
   form = { estado: 'CUMPLIDA', observacion: '', fechaEjecucion: '' as string | null };
   archivo: File | null = null;
 
@@ -642,6 +779,36 @@ export class AlertDetailPage {
         this.guardando.set(false);
         this.editing.set(null);
         this.snack.open('Acción registrada', 'OK', { duration: 2500 });
+        this.reload();
+      },
+      error: () => this.guardando.set(false),
+    });
+  }
+
+  confirmadas(ph: Fase) {
+    return ph.items.filter((i) => i.estado !== 'PENDIENTE');
+  }
+  abrirReabrir(k: string, ph: Fase) {
+    this.selReabrir = new Set(this.confirmadas(ph).map((i) => i.key));
+    this.motivoReabrir = '';
+    this.editing.set(null);
+    this.reabriendo.set(k);
+  }
+  toggleReabrir(key: string, on: boolean) {
+    const s = new Set(this.selReabrir);
+    if (on) s.add(key);
+    else s.delete(key);
+    this.selReabrir = s;
+  }
+  reabrir(k: string) {
+    this.guardando.set(true);
+    this.api.reopenPhase(this.id(), k, this.motivoReabrir.trim(), [...this.selReabrir]).subscribe({
+      next: () => {
+        this.guardando.set(false);
+        this.reabriendo.set(null);
+        this.snack.open('Fase reabierta: las acciones quedaron pendientes', 'OK', {
+          duration: 3000,
+        });
         this.reload();
       },
       error: () => this.guardando.set(false),

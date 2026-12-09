@@ -46,6 +46,24 @@ export interface ItemFase {
   confirmadoPor: string | null;
   confirmadoEn: string | null;
   adjuntos: Adjunto[];
+  historial?: HistorialItem[];
+}
+export interface HistorialItem {
+  estado: EstadoItem;
+  observacion: string;
+  fechaEjecucion: string | null;
+  confirmadoPor: string | null;
+  confirmadoEn: string | null;
+  adjuntos: Adjunto[];
+  reabiertoPor: string;
+  reabiertoEn: string;
+  motivo: string;
+}
+export interface Reapertura {
+  por: string;
+  en: string;
+  motivo: string;
+  items: string[];
 }
 export interface Fase {
   fase: number | 'cierre';
@@ -54,6 +72,7 @@ export interface Fase {
   vigente: boolean;
   completa: boolean;
   origen?: { aporte: number; insumo: number; valor: number };
+  reaperturas?: Reapertura[];
 }
 export interface Insumo {
   n: number;
