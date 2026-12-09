@@ -201,6 +201,13 @@ import { EmptyState, EstadoPipe, FaseChip, HelpTip } from '../shared/ui';
                       [class.warn]="a.estado === 'PENDIENTE'"
                       >{{ a.estado | estado }}</span
                     >
+                    @if (a.fase === 0 && a.excluidos) {
+                      <span
+                        class="tag violet"
+                        title="Se decidió que estos insumos no cuentan; abra la alerta para revisarlos"
+                        >{{ a.excluidos }} insumo(s) excluido(s)</span
+                      >
+                    }
                     @if (a.inobservancia.length) {
                       <span class="tag bad">inobservancia F{{ a.inobservancia.join(',') }}</span>
                     } @else if (a.fasesVencidas.length) {

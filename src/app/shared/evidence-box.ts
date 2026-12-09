@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { InsumoBajo, Prediccion } from '../core/models';
@@ -24,6 +24,7 @@ import { InsumoBajo, Prediccion } from '../core/models';
     MatInputModule,
     MatProgressBarModule,
     DecimalPipe,
+    DatePipe,
   ],
   template: ` @let li = low();
     <div class="box" [class.decided]="li.decision">
@@ -45,6 +46,11 @@ import { InsumoBajo, Prediccion } from '../core/models';
           <span class="muted by">por {{ li.decision.por }}</span>
           @if (li.coincideConModelo === false) {
             <span class="tag violet">difiere del modelo</span>
+          }
+          @if (auth.isOperator() && !corrigiendo()) {
+            <button mat-stroked-button class="fix" (click)="corregir()">
+              <mat-icon>edit</mat-icon> Corregir decisión
+            </button>
           }
         } @else {
           <span class="tag warn"><mat-icon>hourglass_top</mat-icon>Sin decisión</span>
@@ -100,14 +106,58 @@ import { InsumoBajo, Prediccion } from '../core/models';
           </div>
         </div>
       }
-      @if (!li.decision && auth.isOperator()) {
+      @if (li.historialDecisiones?.length) {
+        <details class="hist">
+          <summary>Decisiones anteriores ({{ li.historialDecisiones!.length }})</summary>
+          @for (h of li.historialDecisiones!; track $index) {
+            <div class="h">
+              <b>{{ h.valido ? 'Cuenta para fase' : 'No cuenta para fase' }}</b> · por {{ h.por }}
+              {{ h.en | date: 'short' }} — corregida por {{ h.reemplazadaPor }}
+              {{ h.reemplazadaEn | date: 'short' }}: “{{ h.motivo }}”
+            </div>
+          }
+        </details>
+      }
+      @if (corrigiendo()) {
+        <div class="fixbox">
+          <b>Corregir la decisión</b>
+          <span class="muted"
+            >Actualmente: {{ li.decision!.valido ? 'cuenta' : 'no cuenta' }} para fase. Al cambiarla
+            la fase de esta asignatura se recalcula y la decisión anterior queda en el
+            historial.</span
+          >
+          <mat-form-field class="full" subscriptSizing="dynamic">
+            <mat-label>Motivo de la corrección (obligatorio)</mat-label>
+            <input
+              matInput
+              maxlength="500"
+              [(ngModel)]="motivo"
+              placeholder="Ej.: se marcó “no cuenta” por error; el alumno no entregó la tarea"
+            />
+          </mat-form-field>
+        </div>
+      }
+      @if ((!li.decision || corrigiendo()) && auth.isOperator()) {
         <div class="decide">
           <span>¿Este insumo debe contar para la fase?</span>
           <div class="btns">
-            <button mat-flat-button class="btn-ok" [disabled]="busy()" (click)="decidir(true)">
+            @if (corrigiendo()) {
+              <button mat-button (click)="corrigiendo.set(false)">Cancelar</button>
+            }
+            <button
+              mat-flat-button
+              class="btn-ok"
+              [disabled]="busy() || (corrigiendo() && motivo.trim().length < 5)"
+              (click)="decidir(true)"
+            >
               <mat-icon>check</mat-icon> Sí, cuenta
             </button>
-            <button mat-flat-button class="btn-bad" [disabled]="busy()" (click)="decidir(false)">
+            <button
+              mat-flat-button
+              class="btn-bad"
+              [disabled]="busy() || (corrigiendo() && motivo.trim().length < 5)"
+              (click)="decidir(false)"
+            >
               <mat-icon>block</mat-icon> No cuenta
             </button>
           </div>
@@ -147,6 +197,34 @@ import { InsumoBajo, Prediccion } from '../core/models';
       color: var(--sat-bad);
       font-weight: 800;
       font-size: 15px;
+    }
+    .fix {
+      font-size: 12px;
+    }
+    .fixbox {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid #f3cf8a;
+      background: #fffdf7;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .hist {
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .hist summary {
+      cursor: pointer;
+      color: var(--sat-blue);
+      font-weight: 600;
+    }
+    .hist .h {
+      border-left: 3px solid var(--sat-border);
+      padding: 4px 0 4px 10px;
+      margin: 6px 0;
     }
     .ttl {
       display: flex;
@@ -263,7 +341,9 @@ export class EvidenceBox {
   readonly decided = output<number>();
   readonly pred = signal<Prediccion | null>(null);
   readonly busy = signal(false);
+  readonly corrigiendo = signal(false);
   texto = '';
+  motivo = '';
 
   ngOnInit() {
     this.pred.set(this.low().prediccion);
@@ -281,11 +361,18 @@ export class EvidenceBox {
     });
   }
 
+  corregir() {
+    this.motivo = '';
+    this.corrigiendo.set(true);
+  }
+
   decidir(valido: boolean) {
     this.busy.set(true);
-    this.api.decide(this.low().id, valido, this.texto.trim() || undefined).subscribe({
+    const motivo = this.corrigiendo() ? this.motivo.trim() : '';
+    this.api.decide(this.low().id, valido, this.texto.trim() || undefined, motivo).subscribe({
       next: (r) => {
         this.busy.set(false);
+        this.corrigiendo.set(false);
         this.decided.emit(r.faseActual);
       },
       error: () => this.busy.set(false),

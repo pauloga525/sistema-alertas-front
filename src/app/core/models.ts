@@ -110,6 +110,14 @@ export interface InsumoBajo {
   cuentaParaFase: boolean;
   coincideConModelo?: boolean | null;
   decision: { valido: boolean; por: string; en: string; comentario: string } | null;
+  historialDecisiones?: {
+    valido: boolean;
+    por: string;
+    en: string;
+    reemplazadaPor: string;
+    reemplazadaEn: string;
+    motivo: string;
+  }[];
   alumno?: string;
   curso?: string;
   asignatura?: string;
